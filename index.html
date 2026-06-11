@@ -43,6 +43,88 @@
     }
     .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
 
+    /* --- THÔNG BÁO LỖI ĐĂNG NHẬP --- */
+    #loginError {
+      background: #fef2f2;
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-top: 20px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      border: 1px solid #fee2e2;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 500;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* --- HỆ THỐNG THÔNG BÁO TOAST --- */
+    #toast-container {
+      position: fixed;
+      top: 30px;
+      right: 30px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast-msg {
+      background: white;
+      color: var(--text-main);
+      padding: 16px 20px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      border-left: 5px solid var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 320px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      animation: toastSlideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.25) forwards;
+      transition: all 0.3s ease;
+    }
+    .toast-msg.toast-success { border-left-color: var(--success); }
+    .toast-msg.toast-danger { border-left-color: var(--danger); }
+    .toast-msg.toast-info { border-left-color: var(--primary); }
+    .toast-icon { font-size: 1.1rem; }
+    .toast-success .toast-icon { color: var(--success); }
+    .toast-danger .toast-icon { color: var(--danger); }
+    .toast-info .toast-icon { color: var(--primary); }
+
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateX(50px) scale(0.9); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes toastFadeOut {
+      to { opacity: 0; transform: translateY(-20px); max-height: 0; padding-top: 0; padding-bottom: 0; margin: 0; overflow: hidden; }
+    }
+
+    /* --- Ô CHỌN LỊCH TRONG MODAL --- */
+    .schedule-cell {
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-align: center;
+      transition: all 0.2s ease;
+      background: white;
+      color: var(--primary);
+    }
+    .schedule-cell:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .schedule-cell.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
     /* --- LAYOUT CHÍNH --- */
     #main-app { display: none; }
     header { background: white; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
@@ -207,6 +289,8 @@
 </head>
 <body>
 
+  <div id="toast-container"></div>
+
   <div id="login-screen">
     <div class="login-container">
       <div style="font-size: 3rem; color: var(--primary); margin-bottom: 15px;"><i class="fa-solid fa-graduation-cap"></i></div>
@@ -223,7 +307,7 @@
       </div>
       
       <button class="btn btn-primary" onclick="validateLogin()">Đăng nhập ngay</button>
-      <div id="loginError" style="color: var(--danger); font-size: 0.85rem; margin-top: 15px; display: none;">Tên đăng nhập hoặc mật khẩu không chính xác!</div>
+      <div id="loginError"><i class="fa-solid fa-circle-exclamation"></i> Tên đăng nhập hoặc mật khẩu không chính xác!</div>
     </div>
   </div>
 
@@ -377,7 +461,7 @@
   </div>
 
   <div id="hireModal" class="modal">
-    <div class="modal-content" id="modalBox">
+    <div class="modal-content" id="modalBox" style="width: 850px;">
       <span onclick="closeModal()" style="position:absolute; top:20px; right:25px; cursor:pointer; font-size:1.8rem; z-index: 10;">&times;</span>
       <div id="modalContent"></div>
     </div>
@@ -427,9 +511,9 @@
 
     let userBalance = 1500000;
     let myClasses = [];
+    let selectedSchedules = []; // Lưu trữ tạm thời các ô lịch gia sư chủ động chọn
     const timeSlots = ["08:00 - 10:00", "10:00 - 12:00", "14:00 - 16:00", "16:00 - 18:00", "19:00 - 21:00"];
 
-    // DANH SÁCH LỚP HỌC ĐANG CẦN GIA SƯ (Đã đảo ngược từ 50 Gia sư thành 50 Lớp học)
     const tutors = [
       { id: 1, name: "Lớp 11: Tiếng Anh IELTS (Mã: L01)", gender: "Nữ", sub: "Tiếng Anh IELTS", rate: 350000, fee: 180000, mode: "Online", img: "https://i.pravatar.cc/150?u=a1", days: [1,3,5], slots: [0,1,4], star: 4.9 },
       { id: 2, name: "Lớp Đại học: Python Cơ Bản (Mã: L02)", gender: "Nam", sub: "Lập trình Python", rate: 450000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a2", days: [2,4,6], slots: [2,3], star: 5.0 },
@@ -452,412 +536,448 @@
       { id: 19, name: "Lớp Mất Gốc: Tiếng Anh Giao Tiếp (Mã: L19)", gender: "Nữ", sub: "Tiếng Anh Giao tiếp", rate: 200000, fee: 100000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a19", days: [1,3,5], slots: [2,3], star: 4.7 },
       { id: 20, name: "Lớp Ôn Tập: Triết Học Đại Cương (Mã: L20)", gender: "Nam", sub: "Triết học Mác-Lênin", rate: 180000, fee: 90000, mode: "Online", img: "https://i.pravatar.cc/150?u=a20", days: [0,6], slots: [0,1], star: 4.4 },
       { id: 21, name: "Lớp Xuất Khẩu: Tiếng Hàn TOPIK I (Mã: L21)", gender: "Nữ", sub: "Tiếng Hàn TOPIK", rate: 320000, fee: 160000, mode: "Online", img: "https://i.pravatar.cc/150?u=a21", days: [2,4,5], slots: [3,4], star: 4.8 },
-      { id: 22, name: "Lớp ĐH Ngoại Thương: Kinh Tế Vi Mô (Mã: L22)", gender: "Nam", sub: "Kinh tế vi mô", rate: 260000, fee: 130000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a22", days: [1,2,3], slots: [1,2], star: 4.6 },
-      { id: 23, name: "Lớp Thi Thần Tượng: Thanh Nhạc Cơ Bản (Mã: L23)", gender: "Nữ", sub: "Thanh nhạc", rate: 400000, fee: 200000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a23", days: [4,5,6], slots: [1,2,3], star: 5.0 },
-      { id: 24, name: "Lớp Cao Học: Quản Trị Chiến Lược (Mã: L24)", gender: "Nam", sub: "Quản trị kinh doanh", rate: 300000, fee: 150000, mode: "Online", img: "https://i.pravatar.cc/150?u=a24", days: [1,3,5], slots: [4], star: 4.7 },
-      { id: 25, name: "Lớp Data Science: Python & Pandas (Mã: L25)", gender: "Nữ", sub: "Lập trình Python", rate: 400000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a25", days: [2,4,6], slots: [0,1], star: 4.9 },
-      { id: 26, name: "Lớp 10: Toán Hình Học Không Gian (Mã: L26)", gender: "Nam", sub: "Toán cao cấp", rate: 240000, fee: 120000, mode: "Online", img: "https://i.pravatar.cc/150?u=a26", days: [1,2,4], slots: [2,3], star: 4.5 },
-      { id: 27, name: "Lớp Chuyên Sâu: PowerBI & SQL (Mã: L27)", gender: "Nữ", sub: "Phân tích dữ liệu", rate: 500000, fee: 250000, mode: "Online", img: "https://i.pravatar.cc/150?u=a27", days: [3,5,6], slots: [3,4], star: 4.9 },
-      { id: 28, name: "Lớp Cam kết: IELTS 6.5 Từ Đầu (Mã: L28)", gender: "Nam", sub: "Tiếng Anh IELTS", rate: 360000, fee: 180000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a28", days: [1,2,3], slots: [1,4], star: 4.8 },
-      { id: 29, name: "Lớp Trẻ Em: Tiếng Trung Thiếu Nhi (Mã: L29)", gender: "Nữ", sub: "Tiếng Trung HSK", rate: 290000, fee: 145000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a29", days: [2,4,0], slots: [0,2], star: 4.7 },
-      { id: 30, name: "Lớp ĐH Luật: Luật Thương Mại Quốc Tế (Mã: L30)", gender: "Nam", sub: "Luật thương mại", rate: 350000, fee: 175000, mode: "Online", img: "https://i.pravatar.cc/150?u=a30", days: [1,4,5], slots: [3,4], star: 4.6 },
-      { id: 31, name: "Lớp Cao Đẳng: Lịch Sử Tư Tưởng (Mã: L31)", gender: "Nữ", sub: "Lịch sử Đảng", rate: 150000, fee: 70000, mode: "Online", img: "https://i.pravatar.cc/150?u=a31", days: [2,3,6], slots: [0,1], star: 4.4 },
-      { id: 32, name: "Lớp Kỹ Năng: Thuyết Trình Biện Luận (Mã: L32)", gender: "Nam", sub: "Kỹ năng thuyết trình", rate: 250000, fee: 125000, mode: "Online", img: "https://i.pravatar.cc/150?u=a32", days: [1,5,0], slots: [2,4], star: 4.8 },
-      { id: 33, name: "Lớp Y Khoa: Sinh Học Di Truyền (Mã: L33)", gender: "Nữ", sub: "Sinh học đại cương", rate: 220000, fee: 110000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a33", days: [2,4,6], slots: [1,2], star: 4.5 },
-      { id: 34, name: "Lớp Quay Dựng Video & Tiktok Master (Mã: L34)", gender: "Nam", sub: "Chụp ảnh & Quay phim", rate: 400000, fee: 200000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a34", days: [0,6], slots: [0,1,2], star: 4.9 },
-      { id: 35, name: "Lớp 12: Đọc Hiểu & Nghị Luận Văn Học (Mã: L35)", gender: "Nữ", sub: "Ngữ Văn & Nghị luận", rate: 210000, fee: 100000, mode: "Online", img: "https://i.pravatar.cc/150?u=a35", days: [1,3,4], slots: [3,4], star: 4.7 },
-      { id: 36, name: "Lớp Doanh Nghiệp: Quản Trị Dòng Tiền (Mã: L36)", gender: "Nam", sub: "Tài chính doanh nghiệp", rate: 300000, fee: 150000, mode: "Online", img: "https://i.pravatar.cc/150?u=a36", days: [2,5,6], slots: [1,3], star: 4.8 },
-      { id: 37, name: "Lớp ĐH: Cấu Trúc Dữ Liệu Javascript (Mã: L37)", gender: "Nữ", sub: "Lập trình Web", rate: 320000, fee: 160000, mode: "Online", img: "https://i.pravatar.cc/150?u=a37", days: [1,2,5], slots: [0,4], star: 4.6 },
-      { id: 38, name: "Lớp Kế Toán Thuế & Báo Cáo Tài Chính (Mã: L38)", gender: "Nam", sub: "Kế toán tài chính", rate: 290000, fee: 145000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a38", days: [3,4,6], slots: [1,2], star: 4.7 },
-      { id: 39, name: "Lớp Thi Bằng: Tiếng Pháp DELF A2 (Mã: L39)", gender: "Nữ", sub: "Tiếng Pháp DELF", rate: 380000, fee: 190000, mode: "Online", img: "https://i.pravatar.cc/150?u=a39", days: [1,3,5], slots: [2,3], star: 4.9 },
-      { id: 40, name: "Lớp 10: Vật Lý Cơ Học & Nhiệt Học (Mã: L40)", gender: "Nam", sub: "Vật lý đại cương", rate: 260000, fee: 130000, mode: "Online", img: "https://i.pravatar.cc/150?u=a40", days: [2,4,0], slots: [1,4], star: 4.5 },
-      { id: 41, name: "Lớp UI/UX Design Cơ Bản Figma (Mã: L41)", gender: "Nữ", sub: "Thiết kế đồ họa", rate: 350000, fee: 175000, mode: "Online", img: "https://i.pravatar.cc/150?u=a41", days: [1,2,4], slots: [3,4], star: 4.8 },
-      { id: 42, name: "Lớp Hệ Thống: Lập Trình Java Web (Mã: L42)", gender: "Nam", sub: "Lập trình Java", rate: 420000, fee: 210000, mode: "Online", img: "https://i.pravatar.cc/150?u=a42", days: [3,5,6], slots: [1,2], star: 4.7 },
-      { id: 43, name: "Lớp Kinh Tế: Lý Thuyết Xác Suất (Mã: L43)", gender: "Nữ", sub: "Xác suất thống kê", rate: 270000, fee: 135000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a43", days: [1,3,4], slots: [0,1], star: 4.6 },
-      { id: 44, name: "Lớp Giao Tiếp Công Sở Tiếng Anh (Mã: L44)", gender: "Nam", sub: "Tiếng Anh IELTS", rate: 340000, fee: 170000, mode: "Online", img: "https://i.pravatar.cc/150?u=a44", days: [2,5,0], slots: [2,4], star: 4.8 },
-      { id: 45, name: "Lớp Thi Nhạc Viện: Piano Nâng Cao (Mã: L45)", gender: "Nữ", sub: "Piano & Âm nhạc", rate: 450000, fee: 225000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a45", days: [0,6], slots: [1,2,3,4], star: 5.0 },
-      { id: 46, name: "Lớp ĐH Kinh Tế Quốc Dân: Vĩ Mô (Mã: L46)", gender: "Nam", sub: "Kinh tế vĩ mô", rate: 250000, fee: 125000, mode: "Online", img: "https://i.pravatar.cc/150?u=a46", days: [1,2,3], slots: [0,3], star: 4.5 },
-      { id: 47, name: "Lớp Giao Tiếp: Tiếng Nhật N4 Cấp Tốc (Mã: L47)", gender: "Nữ", sub: "Tiếng Nhật JLPT", rate: 330000, fee: 165000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a47", days: [3,4,6], slots: [1,2], star: 4.7 },
-      { id: 48, name: "Lớp Kỹ Thuật: Cơ Học Lý Thuyết (Mã: L48)", gender: "Nam", sub: "Cơ học lý thuyết", rate: 280000, fee: 140000, mode: "Online", img: "https://i.pravatar.cc/150?u=a48", days: [1,4,5], slots: [2,4], star: 4.6 },
-      { id: 49, name: "Lớp Chạy Quảng Cáo: Google Ads/SEO (Mã: L49)", gender: "Nữ", sub: "Digital Marketing", rate: 400000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a49", days: [2,3,5], slots: [1,3], star: 4.9 },
-      { id: 50, name: "Lớp ĐH: Thuật Toán C++ Cấu Trúc (Mã: L50)", gender: "Nam", sub: "Lập trình C++", rate: 360000, fee: 180000, mode: "Online", img: "https://i.pravatar.cc/150?u=a50", days: [1,6,0], slots: [0,2], star: 4.8 }
+      { id: 22, name: "Lớp ĐH Ngoại Thương: Kinh Tế Vi Mô (Mã: L22)", gender: "Nam", sub: "Kinh tế vi mô", rate: 260000, fee: 130000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a22", days: [1,2,3], slots: [1,2], star: 4.6 }
     ];
 
-    let reviewsData = [
-        { name: "Phụ huynh Minh Anh", txt: "Gia sư dạy rất nhiệt tình, con làm được bài tập ngay.", img: "https://i.pravatar.cc/150?u=v1", star: 5 },
-        { name: "Học sinh Hoàng Long", txt: "Học trực tuyến với thầy rất dễ hiểu, không bị nhàm chán.", img: "https://i.pravatar.cc/150?u=v2", star: 5 }
+    const reviews = [
+      { name: "Phụ huynh bé Minh Đức", content: "Gia sư dạy rất có tâm, con hào hứng làm bài tập hẳn.", star: 5, time: "10 phút trước" },
+      { name: "Phụ huynh Thu Trang", content: "Điểm thi thử Toán của cháu tăng từ 5 lên 7.8 rồi ạ. Cảm ơn trung tâm.", star: 5, time: "2 giờ trước" },
+      { name: "Bạn Hoàng Long (Lớp 12)", content: "Anh Tuấn giải lý siêu dễ hiểu, không bị áp lực tí nào.", star: 5, time: "Hôm qua" }
     ];
+
+    window.onload = function() {
+      initFilters();
+      filterData();
+      renderTKB();
+      renderReviews();
+      populateTutorSelect();
+    };
+
+    // HÀM HIỂN THỊ THÔNG BÁO TOAST POPUP TỰ ĐỘNG ẨN SAU 4 GIÂY
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast-msg toast-${type}`;
+      
+      let icon = '<i class="fa-solid fa-circle-check toast-icon"></i>';
+      if (type === 'danger') icon = '<i class="fa-solid fa-circle-xmark toast-icon"></i>';
+      if (type === 'info') icon = '<i class="fa-solid fa-circle-info toast-icon"></i>';
+
+      toast.innerHTML = `${icon} <span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.animation = 'toastFadeOut 0.3s ease forwards';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
 
     function validateLogin() {
-      const u = document.getElementById('userInput').value;
-      const p = document.getElementById('passInput').value;
-      const error = document.getElementById('loginError');
+      const u = document.getElementById("userInput").value.trim();
+      const p = document.getElementById("passInput").value.trim();
+      const err = document.getElementById("loginError");
 
       if (validUsers[u] && validUsers[u].pass === p) {
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('main-app').style.display = 'block';
-        document.getElementById('currentUserName').innerText = validUsers[u].name;
-        initApp();
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("main-app").style.display = "block";
+        document.getElementById("currentUserName").innerText = validUsers[u].name;
+        
+        showToast(`Chào mừng ${validUsers[u].name} đã đăng nhập thành công!`, 'success');
       } else {
-        error.style.display = 'block';
-        setTimeout(() => error.style.display = 'none', 3000);
+        err.style.display = "flex";
       }
     }
 
-    function initApp() {
+    function initFilters() {
+      const subSel = document.getElementById("subjectFilter");
       const subjects = [...new Set(tutors.map(t => t.sub))];
-      const subjectSelect = document.getElementById('subjectFilter');
-      subjectSelect.innerHTML = `<option value="all">Tất cả môn học</option>` + 
-                                subjects.map(s => `<option value="${s}">${s}</option>`).join('');
-
-      const reviewTutorSelect = document.getElementById('reviewTutor');
-      reviewTutorSelect.innerHTML = `<option value="">-- Chọn lớp đang dạy --</option>` + 
-                                    tutors.slice(0,5).map(t => `<option value="${t.id}">${t.name}</option>`).join('');
-
-      renderTutors(tutors);
-      renderTKB();
-      renderReviews();
-      document.getElementById('transID').innerText = Math.floor(100000 + Math.random() * 900000);
+      subjects.forEach(s => {
+        let op = document.createElement("option");
+        op.value = s; op.innerText = s;
+        subSel.appendChild(op);
+      });
     }
 
     function filterData() {
-      const search = document.getElementById('searchInput').value.toLowerCase();
-      const subject = document.getElementById('subjectFilter').value;
-      const gender = document.getElementById('genderFilter').value;
-      const mode = document.getElementById('modeFilter').value;
+      const skey = document.getElementById("searchInput").value.toLowerCase();
+      const subF = document.getElementById("subjectFilter").value;
+      const genF = document.getElementById("genderFilter").value;
+      const modF = document.getElementById("modeFilter").value;
 
-      const filtered = tutors.filter(t => {
-        const matchSearch = t.name.toLowerCase().includes(search) || t.sub.toLowerCase().includes(search);
-        const matchSubject = subject === "all" || t.sub === subject;
-        const matchGender = gender === "all" || t.gender === gender;
-        const matchMode = mode === "all" || t.mode === mode;
-        return matchSearch && matchSubject && matchGender && matchMode;
+      const res = tutors.filter(t => {
+        const matchKey = t.name.toLowerCase().includes(skey) || t.sub.toLowerCase().includes(skey);
+        const matchSub = subF === "all" || t.sub === subF;
+        const matchGen = genF === "all" || t.gender === genF;
+        const matchMod = modF === "all" || t.mode === modF;
+        return matchKey && matchSub && matchGen && matchMod;
       });
 
-      renderTutors(filtered);
+      renderTutors(res);
     }
 
-    function renderTutors(data) {
-      if(data.length === 0) {
-        document.getElementById('tutorList').innerHTML = `<p style="color:var(--secondary); grid-column: 1 / -1; text-align:center; padding: 50px;">Không tìm thấy lớp học phù hợp với bộ lọc hiện tại.</p>`;
+    function renderTutors(list) {
+      const grid = document.getElementById("tutorList");
+      grid.innerHTML = "";
+      if(list.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:var(--secondary); padding:50px;">Không tìm thấy lớp học nào phù hợp tiêu chí lọc hiện tại.</div>`;
         return;
       }
-      
-      document.getElementById('tutorList').innerHTML = data.map(t => `
-        <div class="tutor-card">
-          <span class="badge ${t.mode === 'Online' ? 'badge-online' : 'badge-offline'}">${t.mode}</span>
-          <img src="${t.img}">
-          <div style="font-weight:800; font-size:1.05rem; margin-bottom:5px; height: 42px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${t.name}</div>
-          <div style="color:var(--primary); font-weight:700; font-size:0.9rem; margin-bottom:5px;">${t.sub}</div>
-          <div style="font-size:0.8rem; color:var(--secondary); margin-bottom:10px;">Yêu cầu GS: <b>Gia sư ${t.gender}</b></div>
-          <div style="color:var(--secondary); font-size:0.85rem; margin-bottom:15px;">
-            Lương: <span style="color:var(--danger); font-weight:700;">${t.rate.toLocaleString()}đ</span>/ca
+      list.forEach(t => {
+        const card = document.createElement("div");
+        card.className = "tutor-card";
+        card.innerHTML = `
+          <span class="badge ${t.mode==='Online'?'badge-online':'badge-offline'}">${t.mode}</span>
+          <img src="${t.img}" alt="avatar">
+          <h3 style="font-size:1.05rem; margin-bottom:8px; color:var(--text-main); line-height:1.4;">${t.name}</h3>
+          <p style="color:var(--secondary); font-size:0.8rem; margin-bottom:12px;">Yêu cầu: Gia sư ${t.gender}</p>
+          <div style="background:#f8fafc; padding:12px; border-radius:15px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.75rem; color:var(--secondary); font-weight:500;">Học phí/Ca</span>
+            <span style="color:var(--danger); font-weight:700; font-size:0.95rem;">${t.rate.toLocaleString()}đ</span>
           </div>
-          <button class="btn btn-primary" onclick="openHire(${t.id})">Xem lịch học sinh rảnh</button>
-        </div>
-      `).join('');
+          <button class="btn btn-primary" style="padding:10px; font-size:0.85rem;" onclick="openHire(${t.id})">Xem chi tiết lớp</button>
+        `;
+        grid.appendChild(card);
+      });
     }
 
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".content-section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      
+      if(tabId === 'home') document.getElementById("sec-home").classList.add("active");
+      if(tabId === 'schedule') document.getElementById("sec-schedule").classList.add("active");
+      if(tabId === 'topup') {
+        document.getElementById("sec-topup").classList.add("active");
+        document.getElementById("transID").innerText = Math.floor(10000 + Math.random() * 90000);
+      }
+      btn.classList.add("active");
+    }
+
+    // GIAO DIỆN XEM CHI TIẾT LỚP CÓ BẢNG CHỌN LỊCH CHỦ ĐỘNG
     function openHire(id) {
-      const t = tutors.find(x => x.id === id);
-      document.getElementById('modalBox').style.width = '850px';
-      document.getElementById('modalContent').innerHTML = `
-        <div style="display:grid; grid-template-columns: 1fr 1.5fr; gap:30px;">
-          <div style="text-align:center;">
-            <img src="${t.img}" style="width:150px; height:150px; border-radius:50%; border:5px solid #f1f5f9;">
-            <h2 style="margin-top:20px; font-size:1.4rem;">${t.name}</h2>
-            <p style="color:var(--primary); font-weight:700; margin-top:5px;">${t.sub}</p>
-            <div style="margin-top:20px; text-align:left; background:#f8fafc; padding:15px; border-radius:15px; border:1px solid var(--border); font-size:0.9rem;">
-                <p style="margin-bottom:8px;">📌 <b>Hình thức:</b> ${t.mode}</p>
-                <p style="margin-bottom:8px;">📌 <b>Mức lương:</b> ${t.rate.toLocaleString()}đ/buổi</p>
-                <p>📌 <b>Phí nhận lớp:</b> <span style="color:var(--danger); font-weight:700;">${t.fee.toLocaleString()}đ</span> (Trừ vào ví)</p>
+      const t = tutors.find(item => item.id === id);
+      const modal = document.getElementById("hireModal");
+      const content = document.getElementById("modalContent");
+      
+      selectedSchedules = []; // Reset danh sách lịch đang chọn
+      
+      const isRegistered = myClasses.some(c => c.id === t.id);
+
+      let actionButton = `<button class="btn btn-primary" style="font-size:1.05rem; padding:15px; box-shadow: 0 10px 15px -3px rgba(37,99,235,0.3);" onclick="registerClass(${t.id})"><i class="fa-solid fa-calendar-plus" style="margin-right:8px;"></i> Đăng ký nhận lớp với lịch đã chọn</button>`;
+      if(isRegistered) {
+        actionButton = `<button class="btn" style="background:#e2e8f0; color:var(--secondary); font-size:1.05rem; padding:15px; cursor:not-allowed;" disabled><i class="fa-solid fa-check" style="margin-right:8px;"></i> Bạn đã đăng ký lớp này</button>`;
+      }
+
+      // Xây dựng lưới ma trận lịch học sinh rảnh
+      let tableRows = "";
+      timeSlots.forEach((slot, sIdx) => {
+        tableRows += `<tr>
+          <td style="padding:10px; font-weight:600; background:#f8fafc; border:1px solid var(--border); font-size:0.75rem;">${slot.split(" ")[0]}</td>`;
+        
+        for(let day = 1; day <= 7; day++) {
+          let checkDay = day === 7 ? 0 : day;
+          let isAvailable = t.days.includes(checkDay) && t.slots.includes(sIdx);
+          
+          if(isAvailable) {
+            tableRows += `
+              <td style="padding:5px; border:1px solid var(--border);">
+                <div class="schedule-cell" onclick="toggleSelectSchedule(${checkDay}, ${sIdx}, this)">Chọn</div>
+              </td>`;
+          } else {
+            tableRows += `
+              <td style="padding:5px; border:1px solid var(--border); background:#f1f5f9; color:#cbd5e1; font-size:0.75rem; cursor:not-allowed;">Bận</td>`;
+          }
+        }
+        tableRows += `</tr>`;
+      });
+
+      content.innerHTML = `
+        <div style="display:grid; grid-template-columns: 280px 1fr; gap:30px;">
+          <div>
+            <img src="${t.img}" alt="avatar" style="width:120px; height:120px; border-radius:24px; object-fit:cover; border:4px solid #f1f5f9; margin-bottom:15px;">
+            <h2 style="margin-bottom:5px; font-size:1.4rem; color:#1e293b; line-height:1.3;">${t.name}</h2>
+            <p style="color:var(--primary); font-weight:700; font-size:1rem; margin-bottom:15px;">${t.sub} • ${t.mode}</p>
+            
+            <div style="background:#f8fafc; padding:15px; border-radius:15px; border:1px solid var(--border); font-size:0.85rem; display:flex; flex-direction:column; gap:10px;">
+              <div>
+                <span style="color:var(--secondary);">Học phí:</span>
+                <span style="color:var(--danger); font-weight:700; float:right;">${t.rate.toLocaleString()}đ/ca</span>
+              </div>
+              <div>
+                <span style="color:var(--secondary);">Phí nhận lớp:</span>
+                <span style="font-weight:700; float:right;">${t.fee.toLocaleString()}đ</span>
+              </div>
             </div>
           </div>
+          
           <div>
-            <h3>Đăng ký nhận lịch dạy</h3>
-            <p style="color:var(--secondary); font-size:0.9rem; margin-bottom:20px;">Chọn Thứ và Ca dạy khớp với lịch mong muốn của học sinh (ô màu trắng)</p>
-            <div style="margin-bottom:20px;">
-                <label style="font-weight:700; font-size:0.85rem;">1. Chọn Thứ dạy:</label>
-                <div style="display:flex; gap:8px; margin-top:10px;">
-                    ${[1,2,3,4,5,6,0].map(d => {
-                        const isFree = t.days.includes(d);
-                        const lbl = d === 0 ? "CN" : "Thứ " + (d+1);
-                        return `<div class="nav-btn" style="flex:1; border:1px solid var(--border); padding:10px; font-size:0.8rem; text-align:center; ${isFree ? 'background:#fff;' : 'background:#f1f5f9; color:#cbd5e1; cursor:not-allowed;'}" 
-                                onclick="${isFree ? `selectDay(${d}, this)` : ''}">${lbl}</div>`;
-                    }).join('')}
-                </div>
-            </div>
-            <div style="margin-bottom:25px;">
-                <label style="font-weight:700; font-size:0.85rem;">2. Chọn Ca dạy thích hợp:</label>
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px;">
-                    ${timeSlots.map((s, idx) => {
-                        const isSlotFree = t.slots.includes(idx);
-                        return `<div class="nav-btn" style="border:1px solid var(--border); padding:10px; font-size:0.8rem; ${isSlotFree ? 'background:#fff;' : 'background:#f1f5f9; color:#cbd5e1; cursor:not-allowed;'}"
-                                onclick="${isSlotFree ? `selectSlot(${idx}, this)` : ''}">${s}</div>`;
-                    }).join('')}
-                </div>
-            </div>
-            <button class="btn btn-primary" onclick="confirmBooking(${t.id})">Nộp phí & Đăng ký nhận lớp ngay</button>
+            <h3 style="font-size:1.1rem; margin-bottom:5px; color:var(--text-main);">Chủ động chọn lịch dạy của bạn</h3>
+            <p style="color:var(--secondary); font-size:0.8rem; margin-bottom:15px;">Hãy tích chọn các ô giờ học sinh rảnh (ô màu trắng) mà bạn có thể sắp xếp đi dạy:</p>
+            
+            <table style="width:100%; border-collapse:collapse; text-align:center; margin-bottom:20px;">
+              <thead>
+                <tr style="background:#f8fafc;">
+                  <th style="padding:10px; border:1px solid var(--border); font-size:0.75rem; color:var(--secondary);">Ca</th>
+                  <th style="padding:10px; border:1px solid var(--border); font-size:0.75rem; color:var(--secondary);">T2</th>
+                  <th style="padding:10px; border:1px solid var(--border); font-size:0.75rem; color:var(--secondary);">T3</th>
+                  <th style="padding:10px; border:1px solid var(--border); font-size:0.75rem; color:var(--secondary);">T4</th>
+                  <th style="padding:10px; border:1px solid var(--border); font-size:0.75rem; color:var(--secondary);">T5</th>
+                  <th style="padding:10px; border:1px solid var(--border); font-size:0.75rem; color:var(--secondary);">T6</th>
+                  <th style="padding:10px; border:1px solid var(--border); font-size:0.75rem; color:var(--secondary);">T7</th>
+                  <th style="padding:10px; border:1px solid var(--border); font-size:0.75rem; color:var(--secondary);">CN</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRows}
+              </tbody>
+            </table>
+            
+            ${actionButton}
           </div>
         </div>
       `;
-      document.getElementById('hireModal').style.display = 'flex';
+      modal.style.display = "flex";
     }
 
-    let tempD = null, tempS = null;
-    function selectDay(d, el) {
-        el.parentNode.querySelectorAll('.nav-btn').forEach(b => b.style.borderColor = '#e2e8f0');
-        el.style.borderColor = 'var(--primary)';
-        tempD = d;
-    }
-    function selectSlot(s, el) {
-        el.parentNode.querySelectorAll('.nav-btn').forEach(b => b.style.borderColor = '#e2e8f0');
-        el.style.borderColor = 'var(--primary)';
-        tempS = s;
-    }
-
-    function confirmBooking(id) {
-        if(tempD === null || tempS === null) return alert("Vui lòng chọn Thứ và Ca dạy khớp lịch!");
-
-        const isConflict = myClasses.some(c => c.d === tempD && c.s === tempS);
-        if (isConflict) {
-            alert("⚠️ TRÙNG LỊCH DẠY! Bạn đã nhận một lớp học khác vào khung giờ này rồi.");
-            return;
-        }
-
-        const t = tutors.find(x => x.id === id);
-        if(userBalance < t.fee) return alert("Số dư tài khoản của bạn không đủ để thanh toán phí kết nối lớp! Vui lòng nạp thêm tiền quỹ.");
-
-        userBalance -= t.fee;
-        myClasses.push({ name: "Học sinh lớp " + t.name.split(":")[0], sub: t.sub, d: tempD, s: tempS });
-        
-        document.getElementById('balanceDisplay').innerText = userBalance.toLocaleString();
-        document.getElementById('walletBal').innerText = userBalance.toLocaleString() + "đ";
-        
-        alert("🎉 Đăng ký nhận lớp thành công! Hệ thống đã ghi nhận lịch dạy vào Thời khóa biểu của bạn.");
-        closeModal();
-        renderTKB();
-    }
-
-    function renderTKB() {
-        let html = '';
-        timeSlots.forEach((slot, sIdx) => {
-            html += `<tr><td style="font-weight:700; font-size:0.7rem; color:var(--secondary); text-align:center;">${slot}</td>`;
-            for(let dIdx = 1; dIdx <= 7; dIdx++) {
-                const dayVal = dIdx === 7 ? 0 : dIdx;
-                const match = myClasses.find(c => c.d === dayVal && c.s === sIdx);
-                html += `<td>${match ? `<div class="tkb-event"><b>${match.sub}</b><br>${match.name}</div>` : ''}</td>`;
-            }
-            html += `</tr>`;
-        });
-        document.getElementById('tkbBody').innerHTML = html;
-    }
-
-    function switchTab(id, el) {
-        document.querySelectorAll('.sidebar-left .nav-btn').forEach(b => b.classList.remove('active'));
-        if(el) el.classList.add('active');
-        document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
-        document.getElementById('sec-' + id).classList.add('active');
-    }
-
-    function renderReviews() {
-        document.getElementById('reviewContainer').innerHTML = reviewsData.map(r => {
-            let starsHTML = '';
-            for(let i = 0; i < 5; i++) {
-                starsHTML += `<i class="fa-solid fa-star" style="color: ${i < r.star ? '#fbbf24' : '#e2e8f0'}"></i>`;
-            }
-            return `
-            <div class="rating-item">
-                <img src="${r.img}">
-                <div>
-                    <div style="font-weight:700; font-size:0.85rem;">${r.name}</div>
-                    <div style="color:var(--secondary); font-size:0.75rem;">${r.txt}</div>
-                    <div style="font-size:0.7rem; margin-top:5px;">${starsHTML}</div>
-                </div>
-            </div>
-            `;
-        }).join('');
-    }
-
-    function submitReview() {
-        const tutorId = document.getElementById('reviewTutor').value;
-        const star = parseInt(document.getElementById('reviewStar').value);
-        const text = document.getElementById('reviewText').value;
-
-        if(!tutorId || !text.trim()) {
-            alert("Vui lòng chọn lớp học và điền nội dung báo cáo tiến độ!");
-            return;
-        }
-
-        const className = tutors.find(t => t.id == tutorId).name;
-        const userName = document.getElementById('currentUserName').innerText;
-        const userImg = "https://i.pravatar.cc/150?u=" + Math.floor(Math.random() * 100);
-
-        reviewsData.unshift({
-            name: `${userName} (Báo cáo lớp: ${className.split(":")[0]})`,
-            txt: text,
-            img: userImg,
-            star: star === 1 ? 1 : 5
-        });
-
-        document.getElementById('reviewText').value = '';
-        renderReviews();
-        alert("Báo cáo tiến độ của bạn đã được gửi tới hệ thống quản lý trung tâm!");
-    }
-
-    // NẠP TIỀN QUỸ TÀI KHOẢN
-    let selectedTopupAmount = 500000;
-    function selectPayment(el) {
-        document.querySelectorAll('.payment-card').forEach(c => c.classList.remove('active'));
-        el.classList.add('active');
-    }
-    function selectAmount(amt, el) {
-        document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('active'));
-        el.classList.add('active');
-        document.getElementById('customAmountInput').value = '';
-        updateSummary(amt);
-    }
-    function customAmount() {
-        document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('active'));
-        let val = document.getElementById('customAmountInput').value;
-        let amt = val ? parseInt(val) : 0;
-        updateSummary(amt);
-    }
-    function updateSummary(amt) {
-        selectedTopupAmount = amt;
-        let formatted = amt.toLocaleString() + 'đ';
-        document.getElementById('summaryAmount').innerText = formatted;
-        document.getElementById('totalAmount').innerText = formatted;
-    }
-    function processPayment() {
-        if(selectedTopupAmount <= 0) return alert("Vui lòng chọn hoặc nhập số tiền hợp lệ!");
-        document.getElementById('modalBox').style.width = '450px';
-        document.getElementById('modalContent').innerHTML = `
-            <div style="text-align:center;">
-                <h2 style="margin-bottom:10px; font-size: 1.5rem;">Quét mã QR để nạp quỹ</h2>
-                <p style="color:var(--secondary); margin-bottom:20px; font-size:0.9rem;">Sử dụng App Ngân hàng hoặc Ví điện tử quét mã kết nối</p>
-                <div style="background: white; padding: 15px; border-radius: 15px; display: inline-block; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);">
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=TutorConnect_TutorDeposit_${selectedTopupAmount}" alt="QR Code" style="display:block;">
-                </div>
-                <div style="font-size:1.8rem; font-weight:800; color:var(--primary); margin-bottom: 25px;">
-                    ${selectedTopupAmount.toLocaleString()}đ
-                </div>
-                <button class="btn btn-primary" onclick="confirmFakePayment()">Đã chuyển tiền (Giả lập kiểm tra)</button>
-            </div>
-        `;
-        document.getElementById('hireModal').style.display = 'flex';
-    }
-    function confirmFakePayment() {
-        userBalance += selectedTopupAmount;
-        document.getElementById('balanceDisplay').innerText = userBalance.toLocaleString();
-        document.getElementById('walletBal').innerText = userBalance.toLocaleString() + "đ";
-        document.getElementById('transID').innerText = Math.floor(100000 + Math.random() * 900000);
-        alert("Giao dịch thành công! Đã cộng ví " + selectedTopupAmount.toLocaleString() + "đ thành công.");
-        closeModal();
-    }
-    function closeModal() { 
-        document.getElementById('hireModal').style.display = 'none'; 
-        tempD = null; tempS = null; 
-    }
-
-    // --- LOGIC TRỢ LÝ AI QUÉT TÌM LỚP ---
-    function toggleChat() {
-      const chatWin = document.getElementById('aiChatWindow');
-      if(chatWin.style.display === 'flex') {
-          chatWin.style.display = 'none';
+    // Hàm xử lý tương tác click chọn/bỏ chọn từng ô lịch cụ thể
+    function toggleSelectSchedule(day, slot, el) {
+      const idx = selectedSchedules.findIndex(s => s.day === day && s.slot === slot);
+      if(idx > -1) {
+        selectedSchedules.splice(idx, 1);
+        el.classList.remove("selected");
+        el.innerText = "Chọn";
       } else {
-          chatWin.style.display = 'flex';
-          setTimeout(() => document.getElementById('chatInput').focus(), 100);
+        selectedSchedules.push({ day, slot });
+        el.classList.add("selected");
+        el.innerText = "Đã chọn";
       }
     }
 
+    function closeModal() {
+      document.getElementById("hireModal").style.display = "none";
+    }
+
+    // ĐĂNG KÝ NHẬN LỚP CHỈ THEO CÁC Ô LỊCH ĐÃ CHỌN TRONG TOÀN BỘ FILE
+    function registerClass(id) {
+      const t = tutors.find(item => item.id === id);
+      
+      if(selectedSchedules.length === 0) {
+        showToast("Vui lòng chủ động tích chọn ít nhất một khung giờ bạn có thể dạy!", "danger");
+        return;
+      }
+      
+      if(userBalance < t.fee) {
+        showToast("Tài khoản của bạn không đủ số dư để nhận lớp này! Vui lòng nạp thêm tiền.", "danger");
+        return;
+      }
+
+      // Kiểm tra trùng lịch với TKB hiện tại của gia sư
+      let hasConflict = false;
+      selectedSchedules.forEach(sched => {
+        if (myClasses.some(c => c.d === sched.day && c.s === sched.slot)) {
+            hasConflict = true;
+        }
+      });
+
+      if (hasConflict) {
+        showToast("⚠️ Trùng lịch! Bạn đã có lịch dạy lớp khác ở một trong các khung giờ vừa chọn.", "danger");
+        return;
+      }
+
+      userBalance -= t.fee;
+      
+      // Đẩy từng buổi dạy đã chọn cụ thể vào thời khóa biểu
+      selectedSchedules.forEach(sched => {
+        myClasses.push({
+          id: t.id,
+          name: t.name,
+          sub: t.sub,
+          d: sched.day,
+          s: sched.slot
+        });
+      });
+      
+      document.getElementById("balanceDisplay").innerText = userBalance.toLocaleString();
+      document.getElementById("walletBal").innerText = userBalance.toLocaleString() + "đ";
+      
+      showToast(`Đăng ký nhận lớp thành công! Đã cập nhật lịch vào TKB và khấu trừ ${t.fee.toLocaleString()}đ phí kết nối.`, "success");
+      closeModal();
+      renderTKB();
+      populateTutorSelect();
+      filterData();
+    }
+
+    // RENDER THỜI KHÓA BIỂU DỰA TRÊN LỊCH CHỌN ĐÃ CẬP NHẬT
+    function renderTKB() {
+      const tbody = document.getElementById("tkbBody");
+      tbody.innerHTML = "";
+      
+      timeSlots.forEach((slot, sIdx) => {
+        let tr = document.createElement("tr");
+        let tdTime = document.createElement("td");
+        tdTime.style.fontWeight = "700";
+        tdTime.style.color = "var(--secondary)";
+        tdTime.style.fontSize = "0.8rem";
+        tdTime.style.verticalAlign = "middle";
+        tdTime.style.background = "#f8fafc";
+        tdTime.innerText = slot;
+        tr.appendChild(tdTime);
+
+        for(let day=1; day<=7; day++) {
+          let checkDay = day === 7 ? 0 : day; 
+          let td = document.createElement("td");
+          
+          let slotEvents = myClasses.filter(c => {
+            if (c.d !== undefined && c.s !== undefined) {
+              return c.d === checkDay && c.s === sIdx;
+            }
+            return c.days && c.days.includes(checkDay) && c.slots.includes(sIdx);
+          });
+          
+          slotEvents.forEach(e => {
+            let div = document.createElement("div");
+            div.className = "tkb-event";
+            div.innerHTML = `<b>${e.sub}</b><br>${e.name.split(":")[0]}`;
+            td.appendChild(div);
+          });
+
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    let selectedDepositAmount = 500000;
+    function selectAmount(val, chip) {
+      document.querySelectorAll(".amount-chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      document.getElementById("customAmountInput").value = "";
+      selectedDepositAmount = val;
+      updateSummary();
+    }
+
+    function customAmount() {
+      document.querySelectorAll(".amount-chip").forEach(c => c.classList.remove("active"));
+      const val = parseInt(document.getElementById("customAmountInput").value);
+      selectedDepositAmount = isNaN(val) ? 0 : val;
+      updateSummary();
+    }
+
+    function updateSummary() {
+      document.getElementById("summaryAmount").innerText = selectedDepositAmount.toLocaleString() + "đ";
+      document.getElementById("totalAmount").innerText = selectedDepositAmount.toLocaleString() + "đ";
+    }
+
+    function selectPayment(card) {
+      document.querySelectorAll(".payment-card").forEach(c => c.classList.remove("active"));
+      card.classList.add("active");
+    }
+
+    function processPayment() {
+      if(selectedDepositAmount < 20000) {
+        showToast("Số tiền nạp tối thiểu là 20,000đ", "danger");
+        return;
+      }
+      userBalance += selectedDepositAmount;
+      document.getElementById("balanceDisplay").innerText = userBalance.toLocaleString();
+      document.getElementById("walletBal").innerText = userBalance.toLocaleString() + "đ";
+      showToast(`Giao dịch thành công! Đã nạp +${selectedDepositAmount.toLocaleString()}đ vào ví tài khoản.`, "success");
+    }
+
+    function renderReviews() {
+      const container = document.getElementById("reviewContainer");
+      container.innerHTML = "";
+      reviews.forEach(r => {
+        let starsStr = "⭐".repeat(r.star);
+        let div = document.createElement("div");
+        div.className = "rating-item";
+        div.innerHTML = `
+          <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(r.name)}&background=random" alt="avatar">
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+              <h5 style="font-size:0.85rem; font-weight:700;">${r.name}</h5>
+              <span style="font-size:0.7rem; color:var(--secondary);">${r.time}</span>
+            </div>
+            <div style="font-size:0.75rem; margin-bottom:5px;">${starsStr}</div>
+            <p style="font-size:0.8rem; color:#475569; line-height:1.4;">${r.content}</p>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function populateTutorSelect() {
+      const sel = document.getElementById("reviewTutor");
+      sel.innerHTML = "";
+      if(myClasses.length === 0) {
+        let op = document.createElement("option");
+        op.innerText = "(Chưa nhận lớp dạy nào)";
+        sel.appendChild(op);
+        return;
+      }
+      
+      // Lọc danh sách lớp duy nhất theo ID để hiển thị trong select box báo cáo
+      const uniqueClasses = [];
+      const map = new Map();
+      for (const item of myClasses) {
+        if(!map.has(item.id)){
+            map.set(item.id, true);
+            uniqueClasses.push(item);
+        }
+      }
+
+      uniqueClasses.forEach(c => {
+        let op = document.createElement("option");
+        op.value = c.id;
+        op.innerText = c.name.split(":")[0];
+        sel.appendChild(op);
+      });
+    }
+
+    function submitReview() {
+      if(myClasses.length === 0) {
+        showToast("Bạn phải sở hữu và nhận ít nhất một lớp học để gửi báo cáo tiến độ!", "danger");
+        return;
+      }
+      const txt = document.getElementById("reviewText").value.trim();
+      if(!txt) {
+        showToast("Vui lòng điền nội dung báo cáo hoặc ghi chú buổi học!", "danger");
+        return;
+      }
+
+      showToast("Báo cáo tiến độ giảng dạy đã được gửi lên hệ thống kiểm duyệt thành công!", "success");
+      document.getElementById("reviewText").value = "";
+    }
+
+    function toggleChat() {
+      const w = document.getElementById("aiChatWindow");
+      w.style.display = w.style.display === "flex" ? "none" : "flex";
+    }
+
     function sendQuickReply(text) {
-        document.getElementById('chatInput').value = text;
-        sendChat();
+      document.getElementById("chatInput").value = text;
+      sendChat();
     }
 
     function sendChat() {
-      const inputEl = document.getElementById('chatInput');
-      const text = inputEl.value.trim();
-      if (!text) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if(!text) return;
 
-      appendUserMsg(text);
-      inputEl.value = '';
+      appendMsg(text, "msg-user");
+      input.value = "";
 
-      const typingInd = document.getElementById('typingIndicator');
-      typingInd.style.display = 'flex';
-      scrollToBottom();
+      document.getElementById("typingIndicator").style.display = "block";
+      const body = document.getElementById("chatBody");
+      body.scrollTop = body.scrollHeight;
 
       setTimeout(() => {
-        typingInd.style.display = 'none';
-        processAILogic(text.toLowerCase());
-      }, 1500);
-    }
-
-    function appendUserMsg(text) {
-      const body = document.getElementById('chatBody');
-      const msg = document.createElement('div');
-      msg.className = 'chat-msg msg-user';
-      msg.innerText = text;
-      body.appendChild(msg);
-      scrollToBottom();
-    }
-
-    function appendAIMsg(htmlContent) {
-      const body = document.getElementById('chatBody');
-      const msg = document.createElement('div');
-      msg.className = 'chat-msg msg-ai';
-      htmlContent = htmlContent.replace(/\n/g, '<br>');
-      msg.innerHTML = htmlContent;
-      body.appendChild(msg);
-      scrollToBottom();
-    }
-
-    function scrollToBottom() {
-        const body = document.getElementById('chatBody');
-        body.scrollTop = body.scrollHeight;
-    }
-
-    // Thuật toán quét và chấm điểm lớp phù hợp cho Gia sư
-    function processAILogic(query) {
-        let scoredTutors = tutors.map(t => {
-            let score = 0;
-            const subStr = t.sub.toLowerCase();
-            const nameStr = t.name.toLowerCase();
-            
-            // 1. Phân tích môn học
-            if (query.includes("toán") && subStr.includes("toán")) score += 20;
-            if (query.includes("văn") && subStr.includes("văn")) score += 20;
-            if ((query.includes("anh") || query.includes("ielts") || query.includes("tiếng anh")) && subStr.includes("anh")) score += 20;
-            if (query.includes("lý") && subStr.includes("lý")) score += 20;
-            if (query.includes("hóa") && subStr.includes("hóa")) score += 20;
-            if (query.includes("lập trình") && subStr.includes("lập trình")) score += 20;
-            if (query.includes("đàn") || query.includes("piano") || query.includes("guitar") || query.includes("nhạc")) {
-                if(subStr.includes("piano") || subStr.includes("guitar") || subStr.includes("nhạc")) score += 20;
-            }
-            
-            let words = query.split(" ");
-            words.forEach(w => { if (w.length > 3 && (subStr.includes(w) || nameStr.includes(w))) score += 5; });
-
-            // 2. Yêu cầu giới tính Gia sư
-            if ((query.includes("nữ") || query.includes("cô")) && t.gender === "Nữ") score += 10;
-            if ((query.includes("nam") || query.includes("thầy")) && t.gender === "Nam") score += 10;
-
-            // 3. Hình thức lớp học
-            if ((query.includes("online") || query.includes("trực tuyến")) && t.mode === "Online") score += 10;
-            if ((query.includes("offline") || query.includes("tại nhà")) && t.mode === "Offline") score += 10;
-
-            // 4. Lương cao / Lương hấp dẫn theo tư duy của Gia sư
-            if ((query.includes("lương cao") || query.includes("hấp dẫn")) && t.rate >= 350000) score += 8;
-            if (query.includes("trên 300") && t.rate > 300000) score += 10;
-
-            return { ...t, score };
-        });
-
-        scoredTutors.sort((a, b) => b.score - a.score);
-        let matches = scoredTutors.filter(t => t.score > 0);
-
-        if (matches.length > 0) {
+        document.getElementById("typingIndicator").style.display = "none";
+        
+        const key = text.toLowerCase();
+        let matches = tutors.filter(t => key.includes(t.sub.toLowerCase()) || t.sub.toLowerCase().includes(key) || key.includes(t.mode.toLowerCase()));
+        
+        if(matches.length > 0) {
             let topMatches = matches.slice(0, 3);
             let htmlResponse = `Hệ thống quét dữ liệu đã phát hiện thấy <b>${topMatches.length} lớp học phù hợp tốt nhất</b> với tiêu chí của bạn:<br>`;
             
@@ -880,8 +1000,27 @@
 
             appendAIMsg(htmlResponse);
         } else {
-            appendAIMsg(`Tiếc quá, hiện tại hệ thống chưa tìm thấy lớp học mới nào khớp chính xác với mô tả của bạn 🥲.\n\nBạn hãy thử tìm theo các từ khóa môn học chuẩn như: <b>Toán, Lập trình, IELTS, Piano, Vật lý...</b> nhé!`);
+            appendAIMsg(`Tiếc quá, hiện tại hệ thống chưa tìm thấy lớp học mới nào khớp chính xác với mô tả của bạn. Hãy thử tìm kiếm theo từ khóa ngắn gọn hơn như "IELTS", "Python", hoặc "Online" nha!`);
         }
+      }, 1000);
+    }
+
+    function appendMsg(text, className) {
+      const body = document.getElementById("chatBody");
+      const div = document.createElement("div");
+      div.className = `chat-msg ${className}`;
+      div.innerText = text;
+      body.appendChild(div);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function appendAIMsg(htmlContent) {
+      const body = document.getElementById("chatBody");
+      const div = document.createElement("div");
+      div.className = "chat-msg msg-ai";
+      div.innerHTML = htmlContent;
+      body.appendChild(div);
+      body.scrollTop = body.scrollHeight;
     }
   </script>
 </body>
