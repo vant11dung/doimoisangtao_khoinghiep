@@ -165,7 +165,7 @@
     .tkb-table td { width: 12%; height: 100px; background: #fcfcfc; border: 1px dashed #e2e8f0; border-radius: 12px; vertical-align: top; padding: 10px; }
     .tkb-event { background: #e0f2fe; color: #0369a1; padding: 8px; border-radius: 8px; font-size: 0.75rem; border-left: 4px solid var(--primary); margin-bottom: 5px; }
 
-    /* GIAO DIỆN NẠP TIỀN MỚI */
+    /* GIAO DIỆN NẠP TIỀN */
     .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
     .payment-card { border: 1px solid var(--border); border-radius: 15px; padding: 15px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: 0.2s; background: white; }
     .payment-card:hover, .payment-card.active { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 2px rgba(37,99,235,0.1); }
@@ -177,7 +177,7 @@
     .custom-amount:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
 
     /* RIGHT SIDEBAR */
-    .sidebar-right { background: white; border-radius: 24px; padding: 25px; border: 1px solid var(--border); height: fit-content; position: sticky; top: 100px;}
+    .sidebar-right { background: white; border-radius: 24px; padding: 25px; border: 1px solid var(--border); height: fit-content; position: sticky; top: 100px; }
     .rating-item { display: flex; gap: 15px; align-items: flex-start; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #f1f5f9; }
     .rating-item img { width: 40px; height: 40px; border-radius: 50%; }
 
@@ -462,7 +462,7 @@
 
   <div id="hireModal" class="modal">
     <div class="modal-content" id="modalBox" style="width: 850px;">
-      <span onclick="closeModal()" style="position:absolute; top:20px; right:25px; cursor:pointer; font-size:1.8rem; z-index: 10;">&times;</span>
+      <span onclick="closeModal()" style="position: fixed; top: 25px; right: 40px; cursor: pointer; font-size: 2.2rem; z-index: 100; color: white; background: rgba(0,0,0,0.4); width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border-radius: 50%;">&times;</span>
       <div id="modalContent"></div>
     </div>
   </div>
@@ -509,34 +509,38 @@
       "giasu_tiendung": { pass: "24032007", name: "Gia sư Tiến Dũng" }
     };
 
+    // VỊ TRÍ MẶC ĐỊNH CỦA GIA SƯ (Tọa độ trung tâm Hà Nội làm mốc tính)
+    const tutorLocation = { lat: 21.0285, lng: 105.8542 };
+
     let userBalance = 1500000;
     let myClasses = [];
-    let selectedSchedules = []; // Lưu trữ tạm thời các ô lịch gia sư chủ động chọn
+    let selectedSchedules = []; 
     const timeSlots = ["08:00 - 10:00", "10:00 - 12:00", "14:00 - 16:00", "16:00 - 18:00", "19:00 - 21:00"];
 
+    // HỒ SƠ LỚP HỌC HỌC SINH ĐÃ ĐƯỢC TỰ ĐỘNG THÊM ĐỊA CHỈ & TỌA ĐỘ KHI DẠY OFFLINE
     const tutors = [
       { id: 1, name: "Lớp 11: Tiếng Anh IELTS (Mã: L01)", gender: "Nữ", sub: "Tiếng Anh IELTS", rate: 350000, fee: 180000, mode: "Online", img: "https://i.pravatar.cc/150?u=a1", days: [1,3,5], slots: [0,1,4], star: 4.9 },
       { id: 2, name: "Lớp Đại học: Python Cơ Bản (Mã: L02)", gender: "Nam", sub: "Lập trình Python", rate: 450000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a2", days: [2,4,6], slots: [2,3], star: 5.0 },
-      { id: 3, name: "Lớp 12: Toán Cao Cấp Ôn Thi (Mã: L03)", gender: "Nữ", sub: "Toán cao cấp", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a3", days: [1,2,3], slots: [1,2], star: 4.8 },
-      { id: 4, name: "Lớp Người Lớn: Piano Cổ Điển (Mã: L04)", gender: "Nam", sub: "Piano & Jazz", rate: 500000, fee: 250000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a4", days: [6,0], slots: [0,1,2,3], star: 4.7 },
+      { id: 3, name: "Lớp 12: Toán Cao Cấp Ôn Thi (Mã: L03)", gender: "Nữ", sub: "Toán cao cấp", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a3", days: [1,2,3], slots: [1,2], star: 4.8, address: "Số 12 Ngõ 180 Nguyễn Lương Bằng, Đống Đa, Hà Nội", lat: 21.0125, lng: 105.8284 },
+      { id: 4, name: "Lớp Người Lớn: Piano Cổ Điển (Mã: L04)", gender: "Nam", sub: "Piano & Jazz", rate: 500000, fee: 250000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a4", days: [6,0], slots: [0,1,2,3], star: 4.7, address: "Tòa M1 Vinhomes Metropolis, Liễu Giai, Ba Đình, Hà Nội", lat: 21.0315, lng: 105.8132 },
       { id: 5, name: "Lớp 9: Ngữ Văn Luyện Thi Vào 10 (Mã: L05)", gender: "Nữ", sub: "Ngữ Văn & Nghị luận", rate: 200000, fee: 100000, mode: "Online", img: "https://i.pravatar.cc/150?u=a5", days: [1,4,5], slots: [4], star: 4.9 },
       { id: 6, name: "Lớp Luyện Kỹ Năng: Photoshop/AI (Mã: L06)", gender: "Nam", sub: "Thiết kế đồ họa", rate: 400000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a6", days: [2,5,6], slots: [0,3], star: 4.6 },
       { id: 7, name: "Lớp Nghề: Lập Trình Frontend (Mã: L07)", gender: "Nữ", sub: "Lập trình Web", rate: 300000, fee: 150000, mode: "Online", img: "https://i.pravatar.cc/150?u=a7", days: [1,2,3,4], slots: [2,3,4], star: 4.8 },
-      { id: 8, name: "Lớp Bách Khoa: Vật Lý Đại Cương (Mã: L08)", gender: "Nam", sub: "Vật lý đại cương", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a8", days: [1,3,5], slots: [1,2], star: 4.5 },
+      { id: 8, name: "Lớp Bách Khoa: Vật Lý Đại Cương (Mã: L08)", gender: "Nam", sub: "Vật lý đại cương", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a8", days: [1,3,5], slots: [1,2], star: 4.5, address: "Số 48 Phố Minh Khai, Hai Bà Trưng, Hà Nội", lat: 21.0045, lng: 105.8656 },
       { id: 9, name: "Lớp Giao Tiếp: Tiếng Trung HSK3 (Mã: L09)", gender: "Nữ", sub: "Tiếng Trung HSK", rate: 300000, fee: 150000, mode: "Online", img: "https://i.pravatar.cc/150?u=a9", days: [2,4,6], slots: [3,4], star: 4.9 },
-      { id: 10, name: "Lớp Kế Toán Tổng Hợp Doanh Nghiệp (Mã: L10)", gender: "Nam", sub: "Kế toán tài chính", rate: 280000, fee: 140000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a10", days: [1,5,0], slots: [0,1], star: 4.7 },
+      { id: 10, name: "Lớp Kế Toán Tổng Hợp Doanh Nghiệp (Mã: L10)", gender: "Nam", sub: "Kế toán tài chính", rate: 280000, fee: 140000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a10", days: [1,5,0], slots: [0,1], star: 4.7, address: "Ngõ 298 Ngọc Lâm, Long Biên, Hà Nội", lat: 21.0412, lng: 105.8745 },
       { id: 11, name: "Lớp Luyện Thi: Tiếng Nhật JLPT N3 (Mã: L11)", gender: "Nữ", sub: "Tiếng Nhật JLPT", rate: 320000, fee: 160000, mode: "Online", img: "https://i.pravatar.cc/150?u=a11", days: [3,4,5], slots: [2,4], star: 4.8 },
       { id: 12, name: "Lớp Công Nghệ: Toán Rời Rạc (Mã: L12)", gender: "Nam", sub: "Toán rời rạc", rate: 270000, fee: 130000, mode: "Online", img: "https://i.pravatar.cc/150?u=a12", days: [1,2,6], slots: [1,3], star: 4.6 },
       { id: 13, name: "Lớp Doanh Nghiệp: Facebook Ads (Mã: L13)", gender: "Nữ", sub: "Digital Marketing", rate: 450000, fee: 220000, mode: "Online", img: "https://i.pravatar.cc/150?u=a13", days: [2,4,5], slots: [3,4], star: 5.0 },
-      { id: 14, name: "Lớp Trẻ Em: Guitar Đệm Hát Cơ Bản (Mã: L14)", gender: "Nam", sub: "Guitar cơ bản", rate: 200000, fee: 100000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a14", days: [0,6], slots: [1,2,3], star: 4.9 },
+      { id: 14, name: "Lớp Trẻ Em: Guitar Đệm Hát Cơ Bản (Mã: L14)", gender: "Nam", sub: "Guitar cơ bản", rate: 200000, fee: 100000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a14", days: [0,6], slots: [1,2,3], star: 4.9, address: "Số 85 Lạc Long Quân, Tây Hồ, Hà Nội", lat: 21.0568, lng: 105.8082 },
       { id: 15, name: "Lớp Kỹ Năng: Thuyết Trình Trước Đám Đông (Mã: L15)", gender: "Nữ", sub: "Kỹ năng giao tiếp", rate: 350000, fee: 170000, mode: "Online", img: "https://i.pravatar.cc/150?u=a15", days: [1,3,4], slots: [4], star: 4.7 },
-      { id: 16, name: "Lớp 11: Hóa Học Nâng Cao (Mã: L16)", gender: "Nam", sub: "Hóa đại cương", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a16", days: [2,4,6], slots: [0,1], star: 4.5 },
+      { id: 16, name: "Lớp 11: Hóa Học Nâng Cao (Mã: L16)", gender: "Nam", sub: "Hóa đại cương", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a16", days: [2,4,6], slots: [0,1], star: 4.5, address: "Chung cư Green Stars, 234 Phạm Văn Đồng, Bắc Từ Liêm, Hà Nội", lat: 21.0624, lng: 105.7831 },
       { id: 17, name: "Lớp ĐH: Xác Suất Thống Kê (Mã: L17)", gender: "Nữ", sub: "Xác suất thống kê", rate: 280000, fee: 140000, mode: "Online", img: "https://i.pravatar.cc/150?u=a17", days: [1,4,5], slots: [2,3], star: 4.8 },
       { id: 18, name: "Lớp Cấu Trúc Dữ Liệu C++ Cấp Tốc (Mã: L18)", gender: "Nam", sub: "Lập trình C++", rate: 350000, fee: 180000, mode: "Online", img: "https://i.pravatar.cc/150?u=a18", days: [2,3,6], slots: [1,4], star: 4.9 },
-      { id: 19, name: "Lớp Mất Gốc: Tiếng Anh Giao Tiếp (Mã: L19)", gender: "Nữ", sub: "Tiếng Anh Giao tiếp", rate: 200000, fee: 100000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a19", days: [1,3,5], slots: [2,3], star: 4.7 },
+      { id: 19, name: "Lớp Mất Gốc: Tiếng Anh Giao Tiếp (Mã: L19)", gender: "Nữ", sub: "Tiếng Anh Giao tiếp", rate: 200000, fee: 100000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a19", days: [1,3,5], slots: [2,3], star: 4.7, address: "Số 144 Phố Huế, Hai Bà Trưng, Hà Nội", lat: 21.0152, lng: 105.8521 },
       { id: 20, name: "Lớp Ôn Tập: Triết Học Đại Cương (Mã: L20)", gender: "Nam", sub: "Triết học Mác-Lênin", rate: 180000, fee: 90000, mode: "Online", img: "https://i.pravatar.cc/150?u=a20", days: [0,6], slots: [0,1], star: 4.4 },
       { id: 21, name: "Lớp Xuất Khẩu: Tiếng Hàn TOPIK I (Mã: L21)", gender: "Nữ", sub: "Tiếng Hàn TOPIK", rate: 320000, fee: 160000, mode: "Online", img: "https://i.pravatar.cc/150?u=a21", days: [2,4,5], slots: [3,4], star: 4.8 },
-      { id: 22, name: "Lớp ĐH Ngoại Thương: Kinh Tế Vi Mô (Mã: L22)", gender: "Nam", sub: "Kinh tế vi mô", rate: 260000, fee: 130000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a22", days: [1,2,3], slots: [1,2], star: 4.6 }
+      { id: 22, name: "Lớp ĐH Ngoại Thương: Kinh Tế Vi Mô (Mã: L22)", gender: "Nam", sub: "Kinh tế vi mô", rate: 260000, fee: 130000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a22", days: [1,2,3], slots: [1,2], star: 4.6, address: "Ngõ 119 Chùa Láng, Đống Đa, Hà Nội", lat: 21.0221, lng: 105.8019 }
     ];
 
     const reviews = [
@@ -553,7 +557,19 @@
       populateTutorSelect();
     };
 
-    // HÀM HIỂN THỊ THÔNG BÁO TOAST POPUP TỰ ĐỘNG ẨN SAU 4 GIÂY
+    // HÀM TÍNH KHOẢNG CÁCH DỰA TRÊN TỌA ĐỘ LAT/LNG (CÔNG THỨC HAVERSINE)
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371; // Bán kính Trái Đất (km)
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = 
+        Math.sin(dLat/2) * Math.sin(dLat/2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      const d = R * c; 
+      return d.toFixed(1); // Làm tròn 1 chữ số thập phân
+    }
+
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -653,14 +669,13 @@
       btn.classList.add("active");
     }
 
-    // GIAO DIỆN XEM CHI TIẾT LỚP CÓ BẢNG CHỌN LỊCH CHỦ ĐỘNG
+    // TÍNH TOÁN VÀ HIỂN THỊ ĐỊA CHỈ, BẢN ĐỒ VÀ KHOẢNG CÁCH NGAY TRONG MODAL CHI TIẾT LỚP HỌC
     function openHire(id) {
       const t = tutors.find(item => item.id === id);
       const modal = document.getElementById("hireModal");
       const content = document.getElementById("modalContent");
       
-      selectedSchedules = []; // Reset danh sách lịch đang chọn
-      
+      selectedSchedules = []; 
       const isRegistered = myClasses.some(c => c.id === t.id);
 
       let actionButton = `<button class="btn btn-primary" style="font-size:1.05rem; padding:15px; box-shadow: 0 10px 15px -3px rgba(37,99,235,0.3);" onclick="registerClass(${t.id})"><i class="fa-solid fa-calendar-plus" style="margin-right:8px;"></i> Đăng ký nhận lớp với lịch đã chọn</button>`;
@@ -668,7 +683,49 @@
         actionButton = `<button class="btn" style="background:#e2e8f0; color:var(--secondary); font-size:1.05rem; padding:15px; cursor:not-allowed;" disabled><i class="fa-solid fa-check" style="margin-right:8px;"></i> Bạn đã đăng ký lớp này</button>`;
       }
 
-      // Xây dựng lưới ma trận lịch học sinh rảnh
+      // XỬ LÝ NHÚNG BẢN ĐỒ KHUNG ĐỘNG CHUYÊN NGHIỆP QUA OPENSTREETMAP (DÀNH CHO LỚP OFFLINE)
+      let locationHTML = "";
+      if (t.mode === "Offline" && t.address) {
+        const distance = calculateDistance(tutorLocation.lat, tutorLocation.lng, t.lat, t.lng);
+        
+        // Tạo khung giới hạn (bounding box) nhỏ xung quanh vị trí học sinh để căn giữa bản đồ
+        const delta = 0.005; 
+        const minLng = t.lng - delta;
+        const minLat = t.lat - delta;
+        const maxLng = t.lng + delta;
+        const maxLat = t.lat + delta;
+        const mapEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${minLng}%2C${minLat}%2C${maxLng}%2C${maxLat}&layer=mapnik&marker=${t.lat}%2C${t.lng}`;
+
+        locationHTML = `
+          <div style="background:#fff7ed; padding:18px; border-radius:20px; border:1px solid #ffedd5; font-size:0.85rem; display:flex; flex-direction:column; gap:12px; margin-top:15px;">
+            <div style="font-weight:700; color:#c2410c; display:flex; align-items:center; gap:6px;">
+              <i class="fa-solid fa-map-location-dot" style="font-size:1rem;"></i> Địa điểm & Bản đồ học sinh
+            </div>
+            <div style="color:var(--text-main); font-weight:500; line-height:1.4;">
+              <b>Địa chỉ:</b> ${t.address}
+            </div>
+            
+            <div style="width:100%; height:180px; border-radius:12px; overflow:hidden; border:1px solid #fed7aa; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);">
+              <iframe 
+                width="100%" 
+                height="100%" 
+                frameborder="0" 
+                scrolling="no" 
+                marginheight="0" 
+                marginwidth="0" 
+                src="${mapEmbedUrl}" 
+                style="border: 0; pointer-events: auto;">
+              </iframe>
+            </div>
+
+            <div style="background:white; padding:10px 14px; border-radius:12px; border:1px dashed #fed7aa; display:flex; justify-content:space-between; align-items:center;">
+              <span style="color:var(--secondary); font-size:0.8rem; font-weight:500;">Khoảng cách tới bạn:</span>
+              <span style="color:#ea580c; font-weight:800; font-size:1rem;"><i class="fa-solid fa-route"></i> ${distance} km</span>
+            </div>
+          </div>
+        `;
+      }
+
       let tableRows = "";
       timeSlots.forEach((slot, sIdx) => {
         tableRows += `<tr>
@@ -692,13 +749,13 @@
       });
 
       content.innerHTML = `
-        <div style="display:grid; grid-template-columns: 280px 1fr; gap:30px;">
+        <div style="display:grid; grid-template-columns: 310px 1fr; gap:30px;">
           <div>
             <img src="${t.img}" alt="avatar" style="width:120px; height:120px; border-radius:24px; object-fit:cover; border:4px solid #f1f5f9; margin-bottom:15px;">
             <h2 style="margin-bottom:5px; font-size:1.4rem; color:#1e293b; line-height:1.3;">${t.name}</h2>
             <p style="color:var(--primary); font-weight:700; font-size:1rem; margin-bottom:15px;">${t.sub} • ${t.mode}</p>
             
-            <div style="background:#f8fafc; padding:15px; border-radius:15px; border:1px solid var(--border); font-size:0.85rem; display:flex; flex-direction:column; gap:10px;">
+            <div style="background:#f8fafc; padding:15px; border-radius:15px; border:1px solid var(--border); font-size:0.85rem; display:flex; flex-direction:column; gap:10px; margin-bottom:0;">
               <div>
                 <span style="color:var(--secondary);">Học phí:</span>
                 <span style="color:var(--danger); font-weight:700; float:right;">${t.rate.toLocaleString()}đ/ca</span>
@@ -708,6 +765,8 @@
                 <span style="font-weight:700; float:right;">${t.fee.toLocaleString()}đ</span>
               </div>
             </div>
+            
+            ${locationHTML}
           </div>
           
           <div>
@@ -739,7 +798,6 @@
       modal.style.display = "flex";
     }
 
-    // Hàm xử lý tương tác click chọn/bỏ chọn từng ô lịch cụ thể
     function toggleSelectSchedule(day, slot, el) {
       const idx = selectedSchedules.findIndex(s => s.day === day && s.slot === slot);
       if(idx > -1) {
@@ -757,7 +815,6 @@
       document.getElementById("hireModal").style.display = "none";
     }
 
-    // ĐĂNG KÝ NHẬN LỚP CHỈ THEO CÁC Ô LỊCH ĐÃ CHỌN TRONG TOÀN BỘ FILE
     function registerClass(id) {
       const t = tutors.find(item => item.id === id);
       
@@ -771,7 +828,6 @@
         return;
       }
 
-      // Kiểm tra trùng lịch với TKB hiện tại của gia sư
       let hasConflict = false;
       selectedSchedules.forEach(sched => {
         if (myClasses.some(c => c.d === sched.day && c.s === sched.slot)) {
@@ -786,7 +842,6 @@
 
       userBalance -= t.fee;
       
-      // Đẩy từng buổi dạy đã chọn cụ thể vào thời khóa biểu
       selectedSchedules.forEach(sched => {
         myClasses.push({
           id: t.id,
@@ -807,7 +862,6 @@
       filterData();
     }
 
-    // RENDER THỜI KHÓA BIỂU DỰA TRÊN LỊCH CHỌN ĐÃ CẬP NHẬT
     function renderTKB() {
       const tbody = document.getElementById("tkbBody");
       tbody.innerHTML = "";
@@ -916,7 +970,6 @@
         return;
       }
       
-      // Lọc danh sách lớp duy nhất theo ID để hiển thị trong select box báo cáo
       const uniqueClasses = [];
       const map = new Map();
       for (const item of myClasses) {
